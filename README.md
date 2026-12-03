@@ -7,6 +7,8 @@
 용어 데이터는 직접 구축한 `stock_terms.json` 하나뿐이고, 여기에 근거가 없는
 질문에는 답하지 않습니다.
 
+<img width="1055" height="317" alt="image" src="https://github.com/user-attachments/assets/14fc34f5-016d-402f-82df-2f7934c9e9d4" />
+
 ## 검색 구조
 
 질문 하나는 두 단계를 거칩니다.
