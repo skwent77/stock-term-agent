@@ -17,7 +17,7 @@ COPY --chown=appuser:appuser pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY --chown=appuser:appuser main.py web_app.py web_chat_service.py rag_chat.py stock_terms.py ./
-COPY --chown=appuser:appuser chroma_connection.py term_documents.py stock_terms.json ./
+COPY --chown=appuser:appuser chroma_connection.py term_documents.py reranker.py stock_terms.json ./
 COPY --chown=appuser:appuser static/ static/
 
 EXPOSE 8000

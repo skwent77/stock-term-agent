@@ -7,17 +7,30 @@
 """
 
 import os
+from typing import Any
+
 from dotenv import load_dotenv
 import anthropic
 from langchain_chroma import Chroma
 
+from reranker import CANDIDATE_K, rerank
 from stock_terms import load_vectorstore
 
 load_dotenv()
 
-def retrieve(vectorstore: Chroma, query: str, top_k: int = 3) -> list[dict]:
+def retrieve(
+    vectorstore: Chroma,
+    query: str,
+    top_k: int = 3,
+    reranker: Any | None = None,
+) -> list[dict]:
     """질문과 관련된 용어를 ChromaDB에서 검색"""
-    results = vectorstore.similarity_search_with_relevance_scores(query, k=top_k)
+    if reranker is None:
+        results = vectorstore.similarity_search_with_relevance_scores(query, k=top_k)
+    else:
+        # 1차는 넓게 가져오고 순서는 리랭커가 정한다. score도 리랭커 점수로 바뀜.
+        candidates = vectorstore.similarity_search(query, k=CANDIDATE_K)
+        results = rerank(reranker, query, candidates, top_k)
     retrieved = []
     for doc, score in results:
         m = doc.metadata

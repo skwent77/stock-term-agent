@@ -9,6 +9,7 @@ from typing import Any
 import anthropic
 
 from rag_chat import ask_claude, build_context, retrieve
+from reranker import create_reranker
 from stock_terms import build_vectorstore, load_terms, load_vectorstore
 
 
@@ -18,6 +19,7 @@ class StockTermChatService:
     def __init__(self, top_k: int = 3) -> None:
         self.top_k = top_k
         self._vectorstore: Any | None = None
+        self._reranker: Any | None = None
         self._lock = Lock()
 
     def _get_vectorstore(self) -> Any:
@@ -32,13 +34,27 @@ class StockTermChatService:
                 self._vectorstore = vectorstore
         return self._vectorstore
 
+    def _get_reranker(self) -> Any:
+        if self._reranker is not None:
+            return self._reranker
+
+        with self._lock:
+            if self._reranker is None:
+                self._reranker = create_reranker()
+        return self._reranker
+
     def answer(self, question: str) -> dict:
         api_key = os.getenv("ANTHROPIC_API_KEY")
         if not api_key:
             raise RuntimeError("ANTHROPIC_API_KEY가 설정되지 않았습니다.")
 
         vectorstore = self._get_vectorstore()
-        sources = retrieve(vectorstore, question, top_k=self.top_k)
+        sources = retrieve(
+            vectorstore,
+            question,
+            top_k=self.top_k,
+            reranker=self._get_reranker(),
+        )
         if not sources:
             return {
                 "answer": "확인할 수 있는 근거가 없어 답변하기 어렵습니다.",
