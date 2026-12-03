@@ -12,7 +12,7 @@ from chroma_connection import ChromaServerConfig, create_chroma_http_client
 from term_documents import preprocess_terms
 
 TERMS_FILE = Path(__file__).parent / "stock_terms.json"
-EMBEDDING_MODEL = "paraphrase-multilingual-MiniLM-L12-v2"
+EMBEDDING_MODEL = "intfloat/multilingual-e5-small"
 DATA_VERSION = "legacy-v1"
 
 CATEGORIES = [
