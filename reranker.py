@@ -14,6 +14,11 @@ RERANKER_MODEL = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
 # 용어 수가 이 값을 넘어가면 재현율부터 다시 재볼 것.
 CANDIDATE_K = 50
 
+# 이 점수 밑이면 근거로 쓰지 않는다. 용어집 밖 질문은 대부분 0.16 이하,
+# 정답이 1위인 질문은 최저 0.17이었다(질의 61개 + 범위 밖 16개로 잰 값).
+# 평가 문항을 늘리면 다시 맞출 것.
+MIN_RELEVANCE = 0.15
+
 
 def create_reranker() -> Any:
     # torch 로딩이 무거워서 실제로 쓸 때만 import한다.

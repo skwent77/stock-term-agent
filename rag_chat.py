@@ -23,6 +23,7 @@ def retrieve(
     query: str,
     top_k: int = 3,
     reranker: Any | None = None,
+    min_score: float | None = None,
 ) -> list[dict]:
     """질문과 관련된 용어를 ChromaDB에서 검색"""
     if reranker is None:
@@ -33,6 +34,8 @@ def retrieve(
         results = rerank(reranker, query, candidates, top_k)
     retrieved = []
     for doc, score in results:
+        if min_score is not None and score < min_score:
+            continue
         m = doc.metadata
         retrieved.append({
             "term": m["term"],
@@ -62,10 +65,13 @@ def build_context(retrieved: list[dict]) -> str:
 def ask_claude(client: anthropic.Anthropic, question: str, context: str) -> str:
     """RAG: 검색된 컨텍스트를 포함해 Claude에 질문"""
     system_prompt = (
-        "당신은 주식 투자 초보자를 돕는 친절한 금융 교육 도우미입니다.\n"
-        "아래 제공된 주식 용어 데이터베이스를 바탕으로 질문에 답하세요.\n"
-        "데이터베이스에 없는 내용은 '제 데이터에는 없지만'이라고 먼저 밝히고 답하세요.\n"
-        "어려운 용어는 쉽게 풀어서 설명하고, 구체적인 예시를 들어주세요."
+        "당신은 한국어 주식 용어를 초보자에게 설명하는 투자교육 도우미입니다.\n"
+        "아래 [관련 용어 데이터베이스]에 적힌 내용만 근거로 답하세요.\n"
+        "데이터베이스에 없는 용어나 사실은 추측하지 말고 "
+        "'제공된 용어 데이터에는 없는 내용입니다'라고 답하세요.\n"
+        "종목 추천, 매수·매도 판단, 주가 전망 질문에는 답하지 않고 "
+        "용어 설명만 제공한다고 안내하세요.\n"
+        "어려운 용어는 쉽게 풀어서 설명하고, 예시는 데이터베이스에 있는 것을 쓰세요."
     )
 
     user_message = (

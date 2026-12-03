@@ -3,7 +3,7 @@ from unittest.mock import MagicMock
 
 from langchain_core.documents import Document
 
-from rag_chat import build_context, retrieve
+from rag_chat import ask_claude, build_context, retrieve
 from reranker import CANDIDATE_K
 
 
@@ -63,6 +63,41 @@ class RagChatRetrievalTest(unittest.TestCase):
         self.assertEqual([item["term"] for item in result], ["배당"])
         self.assertGreater(result[0]["score"], 0.9)
         self.assertEqual(result[0]["source_name"], "stock_terms.json")
+
+    def test_retrieve_drops_results_below_min_score(self) -> None:
+        def doc(term: str) -> Document:
+            return Document(
+                page_content=f"용어: {term}",
+                metadata={
+                    "term": term,
+                    "english": term,
+                    "category": "기본 개념",
+                    "source_name": "stock_terms.json",
+                    "data_version": "legacy-v1",
+                },
+            )
+
+        vectorstore = MagicMock()
+        vectorstore.similarity_search_with_relevance_scores.return_value = [
+            (doc("ROE"), 0.84),
+            (doc("당기순이익"), 0.05),
+        ]
+
+        kept = retrieve(vectorstore, "자기자본 대비 이익", top_k=2, min_score=0.15)
+        everything = retrieve(vectorstore, "자기자본 대비 이익", top_k=2)
+
+        self.assertEqual([item["term"] for item in kept], ["ROE"])
+        self.assertEqual(len(everything), 2)
+
+    def test_prompt_limits_answer_to_term_data(self) -> None:
+        client = MagicMock()
+        client.messages.create.return_value.content = [MagicMock(text="답변")]
+
+        ask_claude(client, "PER이 뭐야?", "[PER] 정의: ...")
+
+        system = client.messages.create.call_args.kwargs["system"]
+        self.assertIn("만 근거로", system)
+        self.assertNotIn("제 데이터에는 없지만", system)
 
     def test_context_contains_retrieved_content_and_provenance(self) -> None:
         context = build_context(

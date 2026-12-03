@@ -9,7 +9,7 @@ from typing import Any
 import anthropic
 
 from rag_chat import ask_claude, build_context, retrieve
-from reranker import create_reranker
+from reranker import MIN_RELEVANCE, create_reranker
 from stock_terms import build_vectorstore, load_terms, load_vectorstore
 
 
@@ -54,6 +54,7 @@ class StockTermChatService:
             question,
             top_k=self.top_k,
             reranker=self._get_reranker(),
+            min_score=MIN_RELEVANCE,
         )
         if not sources:
             return {
